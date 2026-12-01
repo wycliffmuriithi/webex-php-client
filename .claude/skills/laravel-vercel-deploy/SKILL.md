@@ -12,8 +12,14 @@ that would need a manual step must be designed away or flagged in the plan
 before implementation.
 
 ## Current setup (Laravel 13.44, vercel-php@0.9.0 = PHP 8.5)
-- `vercel.json`: one function `api/index.php` on `vercel-php@0.9.0`; routes send
-  `favicon.ico`/`robots.txt` to `/public/*`, everything else to `/api/index.php`.
+- `vercel.json`: `"framework": null`, empty install/build commands,
+  `"outputDirectory": "public"`; one function `api/index.php` on
+  `vercel-php@0.9.0`; routes send `favicon.ico`/`robots.txt` to the static
+  output (`/$1`), everything else to `/api/index.php`. Never use
+  `{"handle":"filesystem"}`: it would serve `public/index.php` as raw source.
+- No `package.json`/`vite.config.js` (removed): their presence makes Vercel
+  auto-detect the Vite preset. Re-adding a frontend build needs a matching
+  `buildCommand` and an output dir under `public/`.
 - `api/index.php`: sets serverless defaults via putenv/$_ENV/$_SERVER **only if
   not already set** (so Vercel dashboard env vars win), then requires
   `public/index.php`. Defaults: production, debug off, `LOG_CHANNEL=stderr`,
@@ -33,7 +39,9 @@ before implementation.
    `composer run vercel`, then
    `unshare -m sh -c "mount --bind D D && mount -o remount,bind,ro D && cd D && php -S 127.0.0.1:8099 api/index.php"`
    and curl `/` and `/health` (expect 200). Repeat with `.env` deleted.
-vercel.com is blocked from cloud sessions, so the real deploy is only seen by the user.
+vercel.com is blocked from cloud sessions, and a global `npm i -g vercel` (for
+`vercel build`) was refused by the session's permission policy, so the real
+deploy is only seen by the user.
 
 ## Runtime choice
 `vercel-php` was archived 2026-10-29 (no fixes). User chose it anyway (quick temp
@@ -42,6 +50,9 @@ If it breaks, the fallback is Vercel's container runtime (Docker + FrankenPHP);
 check that it's available on the Hobby plan first.
 
 ## Known pitfalls
+- `STATIC_BUILD_NO_OUT_DIR ... "dist"` (hit 2026-12-01): Vercel auto-detected
+  Vite from the skeleton's package.json. Fixed by `framework: null` +
+  `outputDirectory: public` + removing the Vite files.
 - After bumping the runtime or packages, set `VERCEL_FORCE_NO_BUILD_CACHE=1` if
   the build uses stale vendor files.
 - Composer on cloud sessions falls back to git clones (slow, ~10+ min for a fresh
