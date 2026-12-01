@@ -63,6 +63,10 @@ check that it's available on the Hobby plan first.
 - `STATIC_BUILD_NO_OUT_DIR ... "dist"` (hit 2026-12-01): Vercel auto-detected
   Vite from the skeleton's package.json. Fixed by `framework: null` +
   `outputDirectory: public` + removing the Vite files.
+- Every deployment gets its own unique URL (`<project>-<hash>-<team>.vercel.app`);
+  only the production domain under Settings → Domains stays the same. Point users
+  and the Webex redirect URI at that domain, never a deployment URL (hit
+  2026-12-01: the user saw the "changing URL" as the production URL).
 - After bumping the runtime or packages, set `VERCEL_FORCE_NO_BUILD_CACHE=1` if
   the build uses stale vendor files.
 - Composer on cloud sessions falls back to git clones (slow, ~10+ min for a fresh
