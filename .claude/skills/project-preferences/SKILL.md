@@ -13,6 +13,11 @@ Durable rules the user has given. Follow them without being asked again.
   may go straight ahead.
 - Keep plans concise: goal, steps, files touched, risks/open questions.
 
+## Priorities
+- This is a quick, temporary project: prefer the simplest working path over
+  long-term robustness (e.g. an unmaintained-but-working tool is acceptable).
+- A push to GitHub followed by a default Vercel import must yield a working site.
+
 ## Stack
 - Framework: Laravel, latest supported major release (Laravel no longer ships LTS;
   "latest LTS" means latest major still in bug-fix support). Currently Laravel 13
@@ -34,4 +39,5 @@ When the user gives a new standing instruction, preference, or correction:
 Do not record one-off, task-specific instructions here.
 
 ## Changelog
+- 2026-12-01: Added priorities (quick temp project; push + import must work).
 - 2026-11-30: Created. Plan-first rule, Laravel latest major, Vercel free tier.

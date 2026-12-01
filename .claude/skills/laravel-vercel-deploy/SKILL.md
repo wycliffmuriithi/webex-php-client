@@ -14,7 +14,9 @@ A commit + push must be all it takes: importing the GitHub repo into Vercel
 Anything that would need a manual step must be designed away or flagged in the
 plan before implementation.
 
-## Runtime choice (decision pending)
+## Runtime choice: `vercel-php@0.9.0` (decided 2026-12-01)
+User chose the archived runtime because this is a quick temp project. Revisit
+the container runtime only if vercel-php stops working.
 - `vercel-php` was ARCHIVED on 2026-10-29 (read-only, no fixes). Its README says
   new projects should use Vercel's container runtime instead. Last versions:
   0.9.0 = PHP 8.5, 0.8.0 = PHP 8.4, 0.7.4 = PHP 8.3. Build-time hook: composer
