@@ -23,7 +23,7 @@ before implementation.
 - `api/index.php`: sets serverless defaults via putenv/$_ENV/$_SERVER **only if
   not already set** (so Vercel dashboard env vars win), then requires
   `public/index.php`. Defaults: production, debug off, `LOG_CHANNEL=stderr`,
-  `SESSION_DRIVER=cookie`, `CACHE_STORE=array`, `QUEUE_CONNECTION=sync`,
+  `SESSION_DRIVER=cookie`, `QUEUE_CONNECTION=sync`,
   sqlite `:memory:`, `CACHE_STORE=file` with `CACHE_FILE_PATH=/tmp/cache`
   (config/cache.php reads it; holds the Webex access token and rate limits per
   instance), and all `APP_*_CACHE` + `VIEW_COMPILED_PATH` under `/tmp`.
