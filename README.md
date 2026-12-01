@@ -48,6 +48,9 @@ redeploy after each change:
    `WEBEX_REFRESH_TOKEN` and redeploy.
 
 ## Limitations
+- **The host needs a paid Webex licence (or the free Webex Developer Sandbox).**
+  Free accounts can't use meeting registration; Webex answers "Registration is
+  not allowed for a free account user."
 - **Registration must be enabled on the meeting in Webex.** Meetings without it
   are listed as "Registration not enabled" and have no form. Webex may also
   require extra fields or host approval. Its error messages are shown as-is,
