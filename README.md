@@ -1,17 +1,66 @@
 # webex-php-client
 
-Laravel 13 "Hello World", deployed to Vercel's free Hobby plan using the
-community `vercel-php` runtime (PHP 8.5).
+Laravel 13 app that lets people register for Webex meetings with just their
+name and email, with no Webex account needed. Admins can see registrants and
+compare them with who actually attended. Deployed to Vercel's free Hobby plan
+using the community `vercel-php` runtime (PHP 8.5).
+
+The app talks to Webex as **one host account**: everything it lists or
+registers belongs to that host's meetings.
+
+## Pages
+| Route | Who | What |
+| --- | --- | --- |
+| `/` | anyone | Upcoming meetings (next 60 days) |
+| `/meetings/{id}` | anyone | Meeting details and a name and email registration form |
+| `/admin` | admin | Webex setup status, meetings from the last 30 days to 60 days ahead |
+| `/admin/meetings/{id}/registrants` | admin | Who registered, and their approval status |
+| `/admin/meetings/{id}/attendance` | admin | Registrants compared with who joined |
+| `/health` | anyone | JSON health check |
 
 ## Deploy
 1. Push to GitHub.
 2. On vercel.com: **Add New → Project → Import** this repository. Leave all
    settings at their defaults (`vercel.json` pins the preset to Other) and click **Deploy**.
 
-No environment variables are required. You can optionally set `APP_KEY` in the
-Vercel project settings to get a stable key; otherwise a key is generated at build.
+The site deploys and loads with no environment variables. Until Webex is set up
+it says "not connected to Webex yet".
 
-Routes: `/` (hello page) and `/health` (JSON).
+## Webex setup (one time)
+Set these in Vercel under **Project → Settings → Environment Variables**, and
+redeploy after each change:
+
+| Variable | Value |
+| --- | --- |
+| `ADMIN_PASSWORD` | Any password; it protects `/admin`. |
+| `WEBEX_CLIENT_ID`, `WEBEX_CLIENT_SECRET` | From your Webex integration (step 1). |
+| `WEBEX_REFRESH_TOKEN` | Shown after the host signs in (step 3). |
+
+1. **Create an integration** at developer.webex.com → My Webex Apps → Create an
+   Integration, with:
+   - Redirect URI: `https://<your-production-domain>/admin/webex/callback`
+     (the admin page shows the exact URL).
+   - Scopes: `meeting:schedules_read`, `meeting:schedules_write`,
+     `meeting:participants_read`.
+2. Set `ADMIN_PASSWORD`, `WEBEX_CLIENT_ID` and `WEBEX_CLIENT_SECRET`, then redeploy.
+3. Open `/admin`, log in, click **Sign in with the host's Webex account** and
+   sign in as the meeting host. Copy the refresh token it shows into
+   `WEBEX_REFRESH_TOKEN` and redeploy.
+
+## Limitations
+- **Registration must be enabled on the meeting in Webex.** Meetings without it
+  are listed as "Registration not enabled" and have no form. Webex may also
+  require extra fields or host approval. Its error messages are shown as-is,
+  and pending registrations are reported as waiting for approval.
+- **Attendance appears about 15 minutes after a session ends**, and only for
+  ended sessions. Registrants and participants are matched by email, ignoring
+  case, so someone who joins with a different email counts as absent.
+- **The refresh token expires after about 90 days.** The site then says to
+  reconnect. Repeat step 3 to fix it.
+- **Webex sign-in only works on the domain registered as the redirect URI**, so
+  Vercel preview deployments can't complete step 3. Everything else works on them.
+- The access token and rate limits are cached per serverless instance in `/tmp`.
+  Rate limiting is per instance, not global.
 
 ## Local development
 ```sh
@@ -21,3 +70,5 @@ touch database/database.sqlite
 php artisan serve        # http://localhost:8000
 php artisan test
 ```
+For local Webex sign-in, also add `http://localhost:8000/admin/webex/callback`
+as a redirect URI on the integration.

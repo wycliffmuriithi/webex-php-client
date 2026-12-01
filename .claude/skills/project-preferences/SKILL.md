@@ -27,6 +27,18 @@ Durable rules the user has given. Follow them without being asked again.
 ## Git
 - Work on the session's assigned `claude/...` branch; never push to `main`
   without permission. No PRs unless asked.
+- Use `gh api` for GitHub operations. In cloud sessions the proxy supplies its
+  credentials, so it works even when `gh auth status` reports the token invalid.
+
+## Webex integration
+- Attendees do not have Webex accounts: they enter name + email in a form and the
+  app registers them on the Webex meeting. The app acts as one host Webex account
+  (OAuth refresh token in the `WEBEX_REFRESH_TOKEN` env var).
+- Registrant and attendance views are admin-only, behind `ADMIN_PASSWORD`.
+- Webex env vars set by hand in Vercel are accepted; without them the site must
+  still load and say what is missing.
+- Limitations (registration must be enabled on the meeting; attendance appears
+  ~15 min after a meeting ends) must be stated in the README and in the UI.
 
 ## Self-update
 When the user gives a new standing instruction, preference, or correction:
@@ -39,5 +51,6 @@ When the user gives a new standing instruction, preference, or correction:
 Do not record one-off, task-specific instructions here.
 
 ## Changelog
+- 2026-12-01: Added `gh api` rule and Webex integration decisions.
 - 2026-12-01: Added priorities (quick temp project; push + import must work).
 - 2026-11-30: Created. Plan-first rule, Laravel latest major, Vercel free tier.

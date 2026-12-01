@@ -24,8 +24,17 @@ before implementation.
   not already set** (so Vercel dashboard env vars win), then requires
   `public/index.php`. Defaults: production, debug off, `LOG_CHANNEL=stderr`,
   `SESSION_DRIVER=cookie`, `CACHE_STORE=array`, `QUEUE_CONNECTION=sync`,
-  sqlite `:memory:`, and all `APP_*_CACHE` + `VIEW_COMPILED_PATH` under `/tmp`.
+  sqlite `:memory:`, `CACHE_STORE=file` with `CACHE_FILE_PATH=/tmp/cache`
+  (config/cache.php reads it; holds the Webex access token and rate limits per
+  instance), and all `APP_*_CACHE` + `VIEW_COMPILED_PATH` under `/tmp`.
   Add new defaults here when a feature needs a writable path or a service.
+- `bootstrap/app.php` trusts all proxies (`trustProxies(at: '*')`): Vercel
+  terminates HTTPS, and without it `route()` builds `http://` URLs, which breaks
+  the Webex OAuth redirect URI.
+- Manual env vars (accepted by the user for Webex; the site must still load
+  without them): `ADMIN_PASSWORD`, `WEBEX_CLIENT_ID`, `WEBEX_CLIENT_SECRET`,
+  `WEBEX_REFRESH_TOKEN`. Changing one needs a redeploy. The Webex redirect URI
+  is the production domain's `/admin/webex/callback`; preview URLs can't sign in.
 - `APP_KEY`: composer script `vercel` (the only script vercel-php documents as
   running at build) writes `.env` with a fresh key. If `.env` is absent at
   runtime, `api/index.php` generates a per-instance key so the app still boots.
@@ -38,7 +47,8 @@ before implementation.
 2. Read-only simulation: copy tracked files + vendor to a scratch dir, run
    `composer run vercel`, then
    `unshare -m sh -c "mount --bind D D && mount -o remount,bind,ro D && cd D && php -S 127.0.0.1:8099 api/index.php"`
-   and curl `/` and `/health` (expect 200). Repeat with `.env` deleted.
+   and curl `/`, `/health` and `/admin/login` (expect 200; `/` says "not
+   connected to Webex yet"). Repeat with `.env` deleted.
 vercel.com is blocked from cloud sessions, and a global `npm i -g vercel` (for
 `vercel build`) was refused by the session's permission policy, so the real
 deploy is only seen by the user.

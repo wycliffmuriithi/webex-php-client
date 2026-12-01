@@ -28,6 +28,19 @@ return [
         'region' => env('AWS_DEFAULT_REGION', 'us-east-1'),
     ],
 
+    'webex' => [
+        'client_id' => env('WEBEX_CLIENT_ID'),
+        'client_secret' => env('WEBEX_CLIENT_SECRET'),
+        // Long-lived token for the single host account, shown once by /admin/webex/connect.
+        'refresh_token' => env('WEBEX_REFRESH_TOKEN'),
+        'base_url' => env('WEBEX_BASE_URL', 'https://webexapis.com/v1'),
+        'scopes' => 'meeting:schedules_read meeting:schedules_write meeting:participants_read',
+    ],
+
+    'admin' => [
+        'password' => env('ADMIN_PASSWORD'),
+    ],
+
     'slack' => [
         'notifications' => [
             'bot_user_oauth_token' => env('SLACK_BOT_USER_OAUTH_TOKEN'),

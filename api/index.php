@@ -13,7 +13,9 @@ $defaults = [
     'APP_DEBUG' => 'false',
     'LOG_CHANNEL' => 'stderr',
     'SESSION_DRIVER' => 'cookie',
-    'CACHE_STORE' => 'array',
+    // File cache under /tmp: keeps the Webex access token and rate limits per instance.
+    'CACHE_STORE' => 'file',
+    'CACHE_FILE_PATH' => '/tmp/cache',
     'QUEUE_CONNECTION' => 'sync',
     'DB_CONNECTION' => 'sqlite',
     'DB_DATABASE' => ':memory:',
