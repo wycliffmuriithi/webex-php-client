@@ -51,6 +51,9 @@
         button.link { background: none; color: var(--accent); padding: 0; text-decoration: underline; }
         .field-error { color: var(--bad); font-size: .9rem; font-weight: 400; }
         code, pre { font-family: ui-monospace, monospace; font-size: .9rem; }
+        details { margin: 8px 0; }
+        summary { cursor: pointer; font-weight: 500; }
+        .msg p { margin: 0 0 8px; }
         pre { background: var(--soft); border: 1px solid var(--line); border-radius: 6px; padding: 12px;
               white-space: pre-wrap; word-break: break-all; }
     </style>

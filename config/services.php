@@ -33,6 +33,9 @@ return [
         'client_secret' => env('WEBEX_CLIENT_SECRET'),
         // Long-lived token for the single host account, shown once by /admin/webex/connect.
         'refresh_token' => env('WEBEX_REFRESH_TOKEN'),
+        // Set only when using a Service App: the licensed host whose meetings the
+        // app manages. Sent as hostEmail on every meeting call.
+        'host_email' => env('WEBEX_HOST_EMAIL'),
         'base_url' => env('WEBEX_BASE_URL', 'https://webexapis.com/v1'),
         'scopes' => 'meeting:schedules_read meeting:schedules_write meeting:participants_read',
     ],

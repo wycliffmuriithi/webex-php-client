@@ -35,6 +35,7 @@ redeploy after each change:
 | `ADMIN_PASSWORD` | Any password; it protects `/admin`. |
 | `WEBEX_CLIENT_ID`, `WEBEX_CLIENT_SECRET` | From your Webex integration (step 1). |
 | `WEBEX_REFRESH_TOKEN` | Shown after the host signs in (step 3). |
+| `WEBEX_HOST_EMAIL` | Leave empty. Only for the Service App setup below. |
 
 1. **Create an integration** at developer.webex.com → My Webex Apps → Create an
    Integration, with:
@@ -46,6 +47,29 @@ redeploy after each change:
 3. Open `/admin`, log in, click **Sign in with the host's Webex account** and
    sign in as the meeting host. Copy the refresh token it shows into
    `WEBEX_REFRESH_TOKEN` and redeploy.
+
+## Alternative: Webex Service App
+Instead of the host signing in, an organisation admin can authorize a Service App.
+The connection then belongs to the organisation, not one person's login. The host
+still needs a licence that allows registration.
+
+1. On developer.webex.com, create a **Service App** with the meeting scopes for
+   reading and scheduling meetings, registrants and participants (the admin-level
+   meeting scopes, which act for a host given by email).
+2. A Full Admin authorizes it in Control Hub: **Management → Apps → Service Apps**.
+   The Developer Sandbox's admin login works for this; free accounts have no Control Hub.
+3. On the Service App's page on the developer portal, open **Org Authorizations**,
+   enter the client secret and generate tokens.
+4. In Vercel set `WEBEX_CLIENT_ID` and `WEBEX_CLIENT_SECRET` (the Service App's),
+   `WEBEX_REFRESH_TOKEN` (from Org Authorizations) and `WEBEX_HOST_EMAIL` (a
+   licensed host in that organisation), then redeploy.
+
+Setting `WEBEX_HOST_EMAIL` switches the app to Service App mode: every meeting
+call sends `hostEmail`, and the "Sign in with the host's Webex account" button
+is turned off. Leave it empty to keep using an integration.
+
+Not yet confirmed against a live organisation: the exact Service App scope names,
+and whether registrant calls work through a Service App.
 
 ## Limitations
 - **The host needs a paid Webex licence (or the free Webex Developer Sandbox).**
@@ -59,7 +83,10 @@ redeploy after each change:
   ended sessions. Registrants and participants are matched by email, ignoring
   case, so someone who joins with a different email counts as absent.
 - **The refresh token expires after about 90 days.** The site then says to
-  reconnect. Repeat step 3 to fix it.
+  reconnect. Repeat step 3 (or generate new tokens under Org Authorizations).
+- **If Webex issues a replacement refresh token**, the app keeps using it on
+  that instance and shows it on `/admin`. There's no database, so copy it into
+  `WEBEX_REFRESH_TOKEN` and redeploy.
 - **Webex sign-in only works on the domain registered as the redirect URI**, so
   Vercel preview deployments can't complete step 3. Everything else works on them.
 - The access token and rate limits are cached per serverless instance in `/tmp`.

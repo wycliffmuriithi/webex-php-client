@@ -33,7 +33,9 @@ before implementation.
   the Webex OAuth redirect URI.
 - Manual env vars (accepted by the user for Webex; the site must still load
   without them): `ADMIN_PASSWORD`, `WEBEX_CLIENT_ID`, `WEBEX_CLIENT_SECRET`,
-  `WEBEX_REFRESH_TOKEN`. Changing one needs a redeploy. The Webex redirect URI
+  `WEBEX_REFRESH_TOKEN`, and optional `WEBEX_HOST_EMAIL` (Service App mode).
+  Changing one needs a redeploy. A refresh token Webex rotates is cached in
+  `/tmp` per instance and shown on /admin for the user to copy into Vercel. The Webex redirect URI
   is the production domain's `/admin/webex/callback`; preview URLs can't sign in.
 - `APP_KEY`: composer script `vercel` (the only script vercel-php documents as
   running at build) writes `.env` with a fresh key. If `.env` is absent at
@@ -49,7 +51,7 @@ before implementation.
    `unshare -m sh -c "mount --bind D D && mount -o remount,bind,ro D && cd D && php -S 127.0.0.1:8099 api/index.php"`
    and curl `/`, `/health` and `/admin/login` (expect 200; `/` says "not
    connected to Webex yet"). Repeat with `.env` deleted.
-vercel.com is blocked from cloud sessions, and a global `npm i -g vercel` (for
+vercel.com and developer.webex.com are blocked from cloud sessions, and a global `npm i -g vercel` (for
 `vercel build`) was refused by the session's permission policy, so the real
 deploy is only seen by the user.
 

@@ -69,6 +69,9 @@ class AdminController extends Controller
 
         return view('admin.index', [
             'missing' => $webex->missingSettings(),
+            'serviceApp' => $webex->isServiceApp(),
+            'hostEmail' => $webex->hostEmail(),
+            'rotatedToken' => $webex->rotatedRefreshToken(),
             'canConnect' => $webex->canAuthorize(),
             'callbackUrl' => route('admin.webex.callback'),
             'meetings' => $meetings,
@@ -82,8 +85,9 @@ class AdminController extends Controller
     public function connect(Request $request, WebexClient $webex): RedirectResponse
     {
         if (! $webex->canAuthorize()) {
-            return redirect()->route('admin.index')
-                ->withErrors(['webex' => 'Set WEBEX_CLIENT_ID and WEBEX_CLIENT_SECRET first.']);
+            return redirect()->route('admin.index')->withErrors(['webex' => $webex->isServiceApp()
+                ? 'This site uses a Service App (WEBEX_HOST_EMAIL is set); its tokens come from Org Authorizations on the developer portal, not from this sign-in.'
+                : 'Set WEBEX_CLIENT_ID and WEBEX_CLIENT_SECRET first.']);
         }
 
         $state = Str::random(40);

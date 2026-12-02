@@ -10,17 +10,26 @@ use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 
 /**
- * Thin wrapper around the Webex REST API, acting as one host account.
+ * Thin wrapper around the Webex REST API, acting for one host account.
  *
- * The host signs in once (see AdminController::connect); the resulting refresh
- * token lives in the WEBEX_REFRESH_TOKEN env var. Each instance trades it for
- * an access token, cached until shortly before it expires.
+ * Two ways to authenticate, both ending in a refresh token in WEBEX_REFRESH_TOKEN:
+ * - Integration (default): the host signs in once (AdminController::connect).
+ * - Service App (when WEBEX_HOST_EMAIL is set): an org admin authorizes the app
+ *   in Control Hub and the token comes from the portal's Org Authorizations.
+ *   Every meeting call then carries hostEmail.
+ *
+ * Each instance trades the refresh token for an access token, cached until
+ * shortly before it expires.
  */
 class WebexClient
 {
     private const TOKEN_CACHE_KEY = 'webex.access_token';
+
+    /** A replacement refresh token Webex returned, if it differs from the env var. */
+    public const ROTATED_TOKEN_CACHE_KEY = 'webex.rotated_refresh_token';
 
     /** Safety cap on followed "next" links per listing (100 items per page). */
     private const MAX_PAGES = 20;
@@ -30,6 +39,8 @@ class WebexClient
     private readonly ?string $clientSecret;
 
     private readonly ?string $refreshToken;
+
+    private readonly ?string $hostEmail;
 
     private readonly string $baseUrl;
 
@@ -41,6 +52,7 @@ class WebexClient
         $this->clientId = $config['client_id'] ?? null;
         $this->clientSecret = $config['client_secret'] ?? null;
         $this->refreshToken = $config['refresh_token'] ?? null;
+        $this->hostEmail = $config['host_email'] ?? null;
         $this->baseUrl = rtrim($config['base_url'] ?? 'https://webexapis.com/v1', '/');
         $this->scopes = $config['scopes'] ?? '';
     }
@@ -63,10 +75,32 @@ class WebexClient
         return $this->missingSettings() === [];
     }
 
-    /** True when the one-time host sign-in can run (client ID and secret set). */
+    /** Service App mode: tokens come from Control Hub, calls carry hostEmail. */
+    public function isServiceApp(): bool
+    {
+        return filled($this->hostEmail);
+    }
+
+    public function hostEmail(): ?string
+    {
+        return $this->hostEmail;
+    }
+
+    /** True when the one-time host sign-in can run (integration mode, ID and secret set). */
     public function canAuthorize(): bool
     {
-        return filled($this->clientId) && filled($this->clientSecret);
+        return ! $this->isServiceApp() && filled($this->clientId) && filled($this->clientSecret);
+    }
+
+    /**
+     * A refresh token Webex issued in place of WEBEX_REFRESH_TOKEN. This app has
+     * no database, so an admin must copy it into the env var.
+     */
+    public function rotatedRefreshToken(): ?string
+    {
+        $token = Cache::get(self::ROTATED_TOKEN_CACHE_KEY);
+
+        return is_string($token) && $token !== '' ? $token : null;
     }
 
     // ----- OAuth -----------------------------------------------------------
@@ -111,7 +145,9 @@ class WebexClient
 
     public function meeting(string $meetingId): array
     {
-        return $this->send(fn () => $this->api()->get($this->url('/meetings/'.rawurlencode($meetingId))))->json();
+        return $this->send(fn () => $this->api()->get(
+            $this->url('/meetings/'.rawurlencode($meetingId), $this->hostQuery()),
+        ))->json();
     }
 
     /**
@@ -126,7 +162,7 @@ class WebexClient
     public function register(string $meetingId, string $firstName, string $lastName, string $email): array
     {
         return $this->send(fn () => $this->api()->post(
-            $this->url('/meetings/'.rawurlencode($meetingId).'/registrants'),
+            $this->url('/meetings/'.rawurlencode($meetingId).'/registrants', $this->hostQuery()),
             ['firstName' => $firstName, 'lastName' => $lastName, 'email' => $email, 'sendEmail' => true],
         ))->json();
     }
@@ -193,10 +229,19 @@ class WebexClient
             throw new WebexException('This site is not connected to Webex yet.');
         }
 
-        $data = $this->tokenRequest(['grant_type' => 'refresh_token', 'refresh_token' => $this->refreshToken]);
+        $refreshToken = $this->rotatedRefreshToken() ?? $this->refreshToken;
+        $data = $this->tokenRequest(['grant_type' => 'refresh_token', 'refresh_token' => $refreshToken]);
         $token = $data['access_token'] ?? null;
         if (! is_string($token) || $token === '') {
             throw new WebexException('Webex did not return an access token.');
+        }
+
+        // Webex may hand back a different refresh token. Keep using it on this
+        // instance and surface it on /admin so it can be saved to the env var.
+        $newRefresh = $data['refresh_token'] ?? null;
+        if (is_string($newRefresh) && $newRefresh !== '' && $newRefresh !== $this->refreshToken) {
+            Cache::forever(self::ROTATED_TOKEN_CACHE_KEY, $newRefresh);
+            Log::warning('Webex returned a new refresh token; update WEBEX_REFRESH_TOKEN (shown on /admin).');
         }
 
         // Refresh five minutes early; Webex access tokens normally last 14 days.
@@ -220,6 +265,12 @@ class WebexClient
         return Http::withToken($this->accessToken())->acceptJson()->timeout(20);
     }
 
+    /** hostEmail for Service App calls; nothing in integration mode. */
+    private function hostQuery(): array
+    {
+        return $this->isServiceApp() ? ['hostEmail' => $this->hostEmail] : [];
+    }
+
     private function url(string $path, array $query = []): string
     {
         return $this->baseUrl.$path.($query ? '?'.http_build_query($query, '', '&', PHP_QUERY_RFC3986) : '');
@@ -229,7 +280,7 @@ class WebexClient
     private function getAll(string $path, array $query): array
     {
         $items = [];
-        $url = $this->url($path, $query);
+        $url = $this->url($path, $query + $this->hostQuery());
 
         for ($page = 0; $url !== null && $page < self::MAX_PAGES; $page++) {
             $response = $this->send(fn () => $this->api()->get($url));
@@ -271,7 +322,7 @@ class WebexClient
 
         if ($isTokenRequest) {
             throw new WebexException(
-                "Webex refused the sign-in ({$detail}). An admin needs to reconnect the host account at /admin.",
+                "Webex refused the sign-in ({$detail}). An admin needs to reconnect the host account (see /admin).",
                 $status,
             );
         }
